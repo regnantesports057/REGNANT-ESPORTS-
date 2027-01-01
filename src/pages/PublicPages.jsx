@@ -81,8 +81,8 @@ return <>
 }
 export function Tournaments(){const rows=useRows('tournaments',[]).filter(x=>x.published&&x.status!=='completed');return <div className="content-wrap"><SectionTitle eyebrow="RGT / COMPETITION" title="TOURNAMENTS" desc="Every challenge is another chance to rule the game."/><Notice/>{rows.length?<div className="tournament-grid">{rows.map(t=><article className="tournament-card" key={t.id}><div className="poster">{t.poster_path?<img src={imgUrl(t.poster_path)} alt={`${t.title} poster`}/>:<div className="poster-empty">RGT<br/>TOURNAMENT</div>}</div><div className="card-copy"><span className="eyebrow">{t.game||'RGT EVENT'} · {t.event_date||'DATE TBA'}</span><h2>{t.title}</h2><p>{t.description}</p>{t.registration_url&&<a className="btn primary" href={t.registration_url} target="_blank" rel="noreferrer">Register Now <ArrowUpRight size={16}/></a>} <Link className="btn outline" to={`/tournament/${t.id}`}>View Result <ArrowUpRight size={16}/></Link></div></article>)}</div>:<Empty>No published tournaments yet. Check back soon.</Empty>}</div>}
 export function TournamentResult(){
-useEffect(()=>{window.scrollTo({top:0,left:0,behavior:"instant"});},[id]);
 const {id}=useParams();
+useEffect(()=>{window.scrollTo(0,0);},[id]);
 const rows=useRows('tournaments',[]);
 const results=useRows('tournament_results',[]).filter(r=>String(r.tournament_id)===String(id));
 const t=rows.find(x=>String(x.id)===String(id));
