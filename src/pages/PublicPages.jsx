@@ -1,6 +1,6 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
 import {Link,useParams} from 'react-router-dom';
-import {Instagram,Youtube,MessageCircle,Users,ArrowUpRight,Mail,CalendarDays,ChevronRight} from 'lucide-react';
+import {Instagram,Youtube,MessageCircle,Users,ArrowUpRight,Mail,CalendarDays,ChevronRight,ChevronLeft} from 'lucide-react';
 import {Instagram as FaInstagram,Youtube as FaYoutube,Twitter as FaXTwitter,Facebook as FaFacebookF} from 'lucide-react';
 import {SectionTitle,Empty,Notice,getRows} from '../components/Ui';
 import {fallback,socialNames} from '../data';
@@ -13,6 +13,9 @@ const imgUrl=p=>!p?'':p.startsWith('http')?p:supabase?.storage.from('rgt-media')
 function useRows(table,seed=[]){const [rows,setRows]=useState(seed);useEffect(()=>{if(configured)getRows(table).then(setRows).catch(console.error)},[table]);return rows}
 export function Home(){
 const tours=useRows('tournaments',[]),players=useRows('roster_players',[]),updates=useRows('homepage_updates',[]);
+const pastTours=tours.filter(t=>t.published&&t.status==='completed');
+const pastScroll=useRef(null);
+const [pastIndex,setPastIndex]=useState(0);
 const [s,setS]=useState(fallback.site_settings);
 useEffect(()=>{if(configured)supabase.from('site_settings').select('*').eq('id',1).maybeSingle().then(({data})=>data&&setS(data))},[]);
 const latestUpdates=updates.filter(x=>x.published).sort((a,b)=>new Date(b.publication_date)-new Date(a.publication_date)).slice(0,3);
@@ -54,6 +57,19 @@ return <>
 : <div className="rgt-news-empty">NEW ANNOUNCEMENTS COMING SOON.</div>}
 </section>
 
+{pastTours.length>0&&<section className="rgt-past-section">
+<div className="rgt-news-heading">
+<div><h2>PAST <em>TOURNAMENTS</em></h2></div>
+</div>
+<div className="past-tournament-track" ref={pastScroll} onScroll={e=>setPastIndex(Math.round(e.currentTarget.scrollLeft/e.currentTarget.clientWidth))}>
+{pastTours.map(t=><Link className="past-tournament-card" to={`/tournament/${t.id}`} key={t.id}>
+<div className="past-tournament-poster">{(t.tournament_logo_path||t.poster_path)?<img src={imgUrl(t.tournament_logo_path||t.poster_path)} alt={t.title}/>:<div className="poster-empty">RGT<br/>TOURNAMENT</div>}</div>
+<div className="past-tournament-copy"><span className="eyebrow">{t.game||'RGT EVENT'} · COMPLETED</span><h3>{t.title}</h3><span className="past-result-link">VIEW RESULTS <ArrowUpRight size={15}/></span></div>
+</Link>)}
+</div>
+<div className="past-tournament-dots">{pastTours.map((t,i)=><button key={t.id} className={pastIndex===i?"active":""} aria-label={"Tournament "+(i+1)} onClick={()=>pastScroll.current?.scrollTo({left:pastScroll.current.clientWidth*i,behavior:"smooth"})}/>)}</div>
+</section>}
+
 <section className="home-about about-panel">
 <span className="eyebrow">RGT / WHO WE ARE</span>
 <img src="/regnant-logo.jpg" alt="REGNANT ESPORTS logo"/>
@@ -63,8 +79,53 @@ return <>
 </section>
 </>
 }
-export function Tournaments(){const rows=useRows('tournaments',[]).filter(x=>x.published);return <div className="content-wrap"><SectionTitle eyebrow="RGT / COMPETITION" title="TOURNAMENTS" desc="Every challenge is another chance to rule the game."/><Notice/>{rows.length?<div className="tournament-grid">{rows.map(t=><article className="tournament-card" key={t.id}><div className="poster">{t.poster_path?<img src={imgUrl(t.poster_path)} alt={`${t.title} poster`}/>:<div className="poster-empty">RGT<br/>TOURNAMENT</div>}</div><div className="card-copy"><span className="eyebrow">{t.game||'RGT EVENT'} · {t.event_date||'DATE TBA'}</span><h2>{t.title}</h2><p>{t.description}</p>{t.registration_url&&<a className="btn primary" href={t.registration_url} target="_blank" rel="noreferrer">Register Now <ArrowUpRight size={16}/></a>} <Link className="btn outline" to={`/tournament/${t.id}`}>View Result <ArrowUpRight size={16}/></Link></div></article>)}</div>:<Empty>No published tournaments yet. Check back soon.</Empty>}</div>}
-export function TournamentResult(){const {id}=useParams();const rows=useRows('tournaments',[]);const results=useRows('tournament_results',[]).filter(r=>String(r.tournament_id)===String(id));const t=rows.find(x=>String(x.id)===String(id));return <div className="content-wrap"><Link className="back-link" to="/tournament">← All tournaments</Link>{t?<><SectionTitle eyebrow="RGT / OFFICIAL RESULTS" title={t.title}/><p className="muted">{t.description}</p><h2 className="subhead">RESULTS & PROOF</h2>{results.length?<div className="proof-grid">{results.map(r=><article key={r.id}><h3>{r.title||'Tournament proof'}</h3>{r.description&&<p>{r.description}</p>}<div className="proof-images">{(r.image_paths||[]).map((p,i)=><a key={i} href={imgUrl(p)} target="_blank" rel="noreferrer"><img src={imgUrl(p)} alt="Tournament result or proof"/></a>)}</div></article>)}</div>:<Empty>Results and proof for this tournament have not been published yet.</Empty>}</>:<Empty>Tournament not found or not published.</Empty>}</div>}
+export function Tournaments(){const rows=useRows('tournaments',[]).filter(x=>x.published&&x.status!=='completed');return <div className="content-wrap"><SectionTitle eyebrow="RGT / COMPETITION" title="TOURNAMENTS" desc="Every challenge is another chance to rule the game."/><Notice/>{rows.length?<div className="tournament-grid">{rows.map(t=><article className="tournament-card" key={t.id}><div className="poster">{t.poster_path?<img src={imgUrl(t.poster_path)} alt={`${t.title} poster`}/>:<div className="poster-empty">RGT<br/>TOURNAMENT</div>}</div><div className="card-copy"><span className="eyebrow">{t.game||'RGT EVENT'} · {t.event_date||'DATE TBA'}</span><h2>{t.title}</h2><p>{t.description}</p>{t.registration_url&&<a className="btn primary" href={t.registration_url} target="_blank" rel="noreferrer">Register Now <ArrowUpRight size={16}/></a>} <Link className="btn outline" to={`/tournament/${t.id}`}>View Result <ArrowUpRight size={16}/></Link></div></article>)}</div>:<Empty>No published tournaments yet. Check back soon.</Empty>}</div>}
+export function TournamentResult(){
+const {id}=useParams();
+const rows=useRows('tournaments',[]);
+const results=useRows('tournament_results',[]).filter(r=>String(r.tournament_id)===String(id));
+const t=rows.find(x=>String(x.id)===String(id));
+return <div className="content-wrap tournament-result-page">
+<Link className="back-link" to="/">← BACK TO HOME</Link>
+{t?<>
+<section className="result-hero">
+{t.poster_path&&<img className="result-hero-image" src={imgUrl(t.poster_path)} alt={t.title}/>}
+<div className="result-hero-shade"/>
+<div className="result-hero-copy">
+<span className="eyebrow">REGNANT ESPORTS / TOURNAMENT ARCHIVE</span>
+<span className="result-completed">● COMPLETED EVENT</span>
+<h1>{t.title}</h1>
+<p>{t.game||'ESPORTS TOURNAMENT'} {t.event_date&&' · '+t.event_date}</p>
+</div>
+</section>
+{t.description&&<p className="result-description">{t.description}</p>}
+{(t.winner_name||t.winner_logo_path)&&<section className="result-champion">
+<div className="champion-heading"><span className="eyebrow">RGT / HALL OF CHAMPIONS</span><h2>TOURNAMENT <em>CHAMPIONS</em></h2></div>
+<div className="champion-body">
+{t.winner_logo_path&&<img src={imgUrl(t.winner_logo_path)} alt={t.winner_name||'Winning team'}/>}
+<div><span className="eyebrow">1ST PLACE / WINNER</span><h3>{t.winner_name||'Winning Team'}</h3><p>CONGRATULATIONS TO THE CHAMPIONS</p></div>
+</div>
+</section>}
+<section className="result-overview">
+<div className="result-section-heading"><span className="eyebrow">RGT / EVENT INFORMATION</span><h2>TOURNAMENT <em>OVERVIEW</em></h2></div>
+<div className="result-stats">
+<div><small>START DATE</small><b>{t.start_date||t.event_date||'TBA'}</b></div>
+<div><small>END DATE</small><b>{t.end_date||'TBA'}</b></div>
+<div><small>TOTAL TEAMS</small><b>{t.total_teams||'TBA'}</b></div>
+<div><small>LOCATION</small><b>{t.location||'TBA'}</b></div>
+<div><small>PRIZE POOL</small><b>{t.prize_pool||'TBA'}</b></div>
+</div>
+</section>
+{t.grand_finals_image_path&&<section className="result-leaderboard">
+<div className="result-section-heading"><span className="eyebrow">RGT / FINAL STANDINGS</span><h2>GRAND FINALS <em>LEADERBOARD</em></h2></div>
+<a href={imgUrl(t.grand_finals_image_path)} target="_blank" rel="noreferrer"><img src={imgUrl(t.grand_finals_image_path)} alt="Grand Finals leaderboard"/></a>
+</section>}
+<section className="result-proof">
+<div className="result-section-heading"><span className="eyebrow">RGT / OFFICIAL RECORD</span><h2>RESULTS <em>& PROOF</em></h2><p>Official match results and tournament evidence.</p></div>
+{results.length?<div className="proof-grid">{results.map(r=><article key={r.id}><h3>{r.title||'Tournament proof'}</h3>{r.description&&<p>{r.description}</p>}<div className="proof-images">{(r.image_paths||[]).map((p,i)=><a key={i} href={imgUrl(p)} target="_blank" rel="noreferrer"><img src={imgUrl(p)} alt="Tournament result or proof"/></a>)}</div></article>)}</div>:<Empty>Results and proof for this tournament have not been published yet.</Empty>}
+</section>
+</>:<Empty>Tournament not found or not published.</Empty>}
+</div>}
 export function Roster(){const rows=useRows('roster_players',[]).filter(x=>x.published!==false).sort((a,b)=>(a.display_order||0)-(b.display_order||0));return <div className="content-wrap"><SectionTitle eyebrow="RGT / THE LINEUP" title="ROSTER" desc="The players behind the pursuit."/><div className="roster-grid">{rows.map(p=><article className="player-card" key={p.id}><div className="player-photo">{p.photo_path?<img src={imgUrl(p.photo_path)} alt={p.name}/>:<span>RGT</span>}</div><div className="player-info"><span>{p.role||'PLAYER'} · {p.team_name||'REGNANT'}</span><h2>{p.ign||p.name}</h2><p>{p.name}</p>{p.instagram_url&&<a href={p.instagram_url} target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={14}/></a>}</div></article>)}</div>{!rows.length&&<Empty>Roster announcements coming soon.</Empty>}</div>}
 export function Social(){const rows=useRows('social_links',fallback.social_links);const entries=socialNames.map(n=>({platform:n,...(rows.find(x=>x.platform===n)||{})}));return <div className="content-wrap"><SectionTitle eyebrow="RGT / CONNECT" title="SOCIAL" desc="Follow the journey. Be part of the community."/><div className="social-grid">{entries.map((s,i)=>{const I=icons[i];return <a key={s.platform} className="social-tile" href={i===6?'/management':s.url||'#'} target={i===6?'_self':'_blank'} rel="noreferrer"><span className="social-icon"><I/></span><span className="social-name">{s.platform}</span><ArrowUpRight className="social-arrow"/></a>})}</div></div>}
 export function Management(){const rows=useRows('management_profiles',[]).filter(x=>x.published!==false).sort((a,b)=>(a.display_order||0)-(b.display_order||0));return <div className="content-wrap"><SectionTitle eyebrow="RGT / LEADERSHIP" title="MANAGEMENT" desc="The people moving REGNANT forward."/><div className="management-grid">{rows.map(p=><article className="manager-card" key={p.id}><div className="manager-photo">{p.photo_path?<img src={imgUrl(p.photo_path)} alt={p.name}/>:<span>RGT</span>}</div><span className="eyebrow">{p.designation}</span><h2>{p.name}</h2>{p.ign&&<p className="muted">IGN / {p.ign}</p>}<p>{p.description}</p><div className="profile-links">{p.instagram_url&&<a href={p.instagram_url} target="_blank" rel="noreferrer"><Instagram/> Instagram</a>}{p.email&&<a href={`mailto:${p.email}`}><Mail/> Email</a>}</div></article>)}</div>{!rows.length&&<Empty>Management profiles will be announced soon.</Empty>}</div>}

@@ -18,6 +18,7 @@ export async function uploadImage(file,folder){
 }
 export function ImagePicker({value,onChange,multiple=false,label='Upload image'}){
  const [preview,setPreview]=useState(value||'');
+ useEffect(()=>{setPreview(value||'')},[value]);
  const [busy,setBusy]=useState(false),[err,setErr]=useState('');
  async function choose(e){
   const fs=[...(e.target.files||[])]; if(!fs.length)return;
