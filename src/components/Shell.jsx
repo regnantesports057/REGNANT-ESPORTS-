@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {NavLink,Link} from 'react-router-dom';
 import {Menu,X,House,Trophy,Users,Share2,Bell,Shield,Info,Mail} from 'lucide-react';
 const bottom=[['Home','/',House],['Tournament','/tournament',Trophy],['Social','/social',Share2],['Updates','/updates',Bell]];
-const menu=[['Home','/',House],['Tournament','/tournament',Trophy],['Roster','/roster',Users],['Admin Login','/admin/login',Shield],['About Us','/about',Info],['Contact Us','/contact',Mail]];
+const menu=[['Home','/',House],['Tournament','/tournament',Trophy],['Roster','/roster',Users],['Management','/management',Users],['Admin Login','/admin/login',Shield],['About Us','/about',Info],['Contact Us','/contact',Mail]];
 export default function Shell({children}) {
  const [open,setOpen]=useState(false);
  return <><header className="topbar"><Link to="/" className="brand"><img src="/regnant-logo.jpg"/><span>REGNANT <b>ESPORTS</b><small>RULE THE GAME.</small></span></Link><button className="hamb" aria-label="Open menu" onClick={()=>setOpen(true)}><Menu/></button></header>
